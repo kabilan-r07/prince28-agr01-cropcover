@@ -230,19 +230,20 @@ The newer database schema is backward-compatible with the older application vers
 
 Six initial links returned JavaScript shell pages rather than documents. I inspected file signatures, replaced those entries with direct PDF links, removed the shell files, and verified the final ten local files are PDFs. Current-target candidates and their permission requirements are noted above; they have not been added or downloaded.
 
+<!-- parsers:start -->
 ## D07 - Parser comparison
 
 | File | Parser A (pages/chars) | Parser B (pages/chars) | Better and why |
 |---|---:|---:|---|
-| `data\raw\pmfby\yes-tech-manual-2023-09c72587.pdf` | PyMuPDF: 116/101563 | pypdf: 116/88781 | _review_ |
-| `data\raw\tnagrisnet\9-02ffba92.pdf` | PyMuPDF: ParseError: no_text_layer: 393 characters on 178 pages: needs OCR | pypdf: 178/263404 | _review_ |
-| `data\raw\tnagrisnet\7-c913d110.pdf` | PyMuPDF: ParseError: no_text_layer: 94 characters on 173 pages: needs OCR | pypdf: 173/129139 | _review_ |
-| `data\raw\tnagrisnet\1-01f7218f.pdf` | PyMuPDF: 56/95460 | pypdf: 56/92905 | _review_ |
-| `data\raw\pmfby\revised-operational-guidelines-53ba6b34.pdf` | PyMuPDF: 99/271074 | pypdf: 99/256199 | _review_ |
-| `data\raw\tnagrisnet\3-080e8e63.pdf` | PyMuPDF: 11/30275 | pypdf: 11/22892 | _review_ |
-| `data\raw\pmfby\rwbcis-revised-guidelines-1-1a893711.pdf` | PyMuPDF: 19/37766 | pypdf: 19/36323 | _review_ |
-| `data\raw\tnagrisnet\4-8d7afd1a.pdf` | PyMuPDF: 36/136658 | pypdf: 36/132171 | _review_ |
-| `data\raw\tnagrisnet\5-22729f04.pdf` | PyMuPDF: ParseError: no_text_layer: 0 characters on 11 pages: needs OCR | pypdf: 11/22988 | _review_ |
+| `data\raw\pmfby\yes-tech-manual-2023-09c72587.pdf` | PyMuPDF: 116/101563 | pypdf: 116/88781 | PyMuPDF (more extracted text) |
+| `data\raw\tnagrisnet\9-02ffba92.pdf` | PyMuPDF: ParseError: no_text_layer: 393 characters on 178 pages: needs OCR | pypdf: 178/263404 | pypdf (PyMuPDF failed) |
+| `data\raw\tnagrisnet\7-c913d110.pdf` | PyMuPDF: ParseError: no_text_layer: 94 characters on 173 pages: needs OCR | pypdf: 173/129139 | pypdf (PyMuPDF failed) |
+| `data\raw\tnagrisnet\1-01f7218f.pdf` | PyMuPDF: 56/95460 | pypdf: 56/92905 | PyMuPDF (more extracted text) |
+| `data\raw\pmfby\revised-operational-guidelines-53ba6b34.pdf` | PyMuPDF: 99/271074 | pypdf: 99/256199 | PyMuPDF (more extracted text) |
+| `data\raw\tnagrisnet\3-080e8e63.pdf` | PyMuPDF: 11/30275 | pypdf: 11/22892 | PyMuPDF (more extracted text) |
+| `data\raw\pmfby\rwbcis-revised-guidelines-1-1a893711.pdf` | PyMuPDF: 19/37766 | pypdf: 19/36323 | PyMuPDF (more extracted text) |
+| `data\raw\tnagrisnet\4-8d7afd1a.pdf` | PyMuPDF: 36/136658 | pypdf: 36/132171 | PyMuPDF (more extracted text) |
+| `data\raw\tnagrisnet\5-22729f04.pdf` | PyMuPDF: ParseError: no_text_layer: 0 characters on 11 pages: needs OCR | pypdf: 11/22988 | pypdf (PyMuPDF failed) |
 | `data\raw\tnagrisnet\2-c87bf560.pdf` | PyMuPDF: 38/96258 | pypdf: 38/82582 | PyMuPDF (+13,676 chars; 15 tables) |
 
 ### D07 - Parsing my corpus
@@ -326,6 +327,7 @@ Gemini API returned HTTP 429 due to quota limits.
 Only 1 document was extracted successfully; remaining documents are pending.
 The extraction script can be rerun after quota becomes available.
 
+<!-- prompts:start -->
 ### D09 · Prompts and structured output
 
 - My best router prompt: classify_v3 with 20 / 20

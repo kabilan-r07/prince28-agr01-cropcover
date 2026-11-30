@@ -1,14 +1,15 @@
+<!-- generated:start -->
 # CropCover Ingestion Report
 
 ## Database totals
 
 - Documents: 53
 - Pages: 1421
-- Dead-letter items: 83
-- Input tokens: 266148
-- Output tokens: 92885
-- Total tokens: 359033
-- LLM cost: INR 4.774894
+- Dead-letter items: 85
+- Input tokens: 267116
+- Output tokens: 93007
+- Total tokens: 360123
+- LLM cost: INR 4.785268
 
 ## What I learnt
 
