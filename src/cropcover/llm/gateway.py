@@ -256,7 +256,7 @@ class FakeLLM:
 
     def _next(self):
         self.calls += 1
-        return self.script.pop(0) if self.script else "A fake answer."
+        return self.script.pop(0) if self.script else "A general answer."
 
     async def generate(
         self,

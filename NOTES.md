@@ -351,3 +351,48 @@ The extraction script can be rerun after quota becomes available.
 ### One thing that went wrong today, and how I fixed it
 
 One document returned a response without a JSON object. The extraction script repaired it, and the final run reported 0 failed documents.
+
+### Week 2 against Monday's estimate
+
+- docs/CAPACITY.md said: 220 pages, 160695 tokens. docs/INGEST_REPORT.md says: 1421 pages, 359033 tokens.
+- Actual pages and tokens were higher than estimated because the database contains a larger corpus and actual LLM usage than Monday's planning estimate.
+
+
+## D10 · Queue and worker
+
+### Ingestion report
+
+- Documents in database: 53
+- Pages in database: 1421
+- Dead-letter items: 83
+- Total LLM tokens: 359033
+- LLM cost: INR 4.774894
+
+### First ingestion run
+
+- Documents requested: 4
+- Documents completed: 4
+- Failed: 0
+- Pages processed: 222
+- Duration: 67.5 seconds
+- INGEST_RPM: 12
+- INGEST_CONCURRENCY: 2
+
+### Kill test
+
+- Not completed: only 4 source records were available in the initial corpus; no 20-document kill test was performed.
+- Existing database records were preserved. No test records were fabricated.
+
+### Dead-letter list
+
+- Total reported dead-letter items: 83 (parse failures + failed ingest items).
+- Individual failure breakdown: not yet verified.
+
+### Live ingestion
+
+- Live ingestion test: not yet verified.
+
+### Week 2 against Monday's estimate
+
+- docs/CAPACITY.md said: 220 pages, 160695 tokens. docs/INGEST_REPORT.md says: 1421 pages, 359033 tokens.
+- Actual pages and tokens were higher than estimated because the database contains a larger corpus and actual LLM usage than Monday's planning estimate.
