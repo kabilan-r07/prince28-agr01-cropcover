@@ -1,3 +1,4 @@
+
 # One command for the whole stack: docker compose up --build
 # Local development only: these passwords never leave your laptop.
 name: cropcover
@@ -35,7 +36,8 @@ services:
     command: ["sh", "-c", "alembic upgrade head && python scripts/load_db.py"]
     environment: &app-env
       APP_ENV: local
-      DATABASE_URL: postgresql://app:app@db:5432/app  # pragma: allowlist secret
+      DATABASE_URL: postgresql://app:app@db:5432/app # pragma: allowlist secret
+      REDIS_URL: redis://redis:6379
     depends_on:
       db:
         condition: service_healthy
@@ -63,6 +65,18 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+
+  worker:
+    build: .
+    command: ["arq", "cropcover.workers.main.WorkerSettings"]
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:
