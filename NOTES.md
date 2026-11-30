@@ -398,3 +398,72 @@ One document returned a response without a JSON object. The extraction script re
 
 - docs/CAPACITY.md said: 220 pages, 160695 tokens. docs/INGEST_REPORT.md says: 1421 pages, 359033 tokens.
 - Actual pages and tokens were higher than estimated because the database contains a larger corpus and actual LLM usage than Monday's planning estimate.
+
+## D11 · Chunking: two strategies
+
+<!-- chunks:start -->
+| | fixed | structure |
+|---|---|---|
+| Documents | 32 | 32 |
+| Chunks | 2,412 | 3,161 |
+| Parents (bigger context) | 0 | 658 |
+| Tokens in all chunks | 949,249 | 839,034 |
+| Smallest | 65 | 1 |
+| 10% are below | 392 | 38 |
+| Median | 398 | 255 |
+| 90% are below | 399 | 412 |
+| Largest | 400 | 5,297 |
+| Tiny (under 20 tokens) | 0 | 191 |
+| Over the limit | 0 | 407 |
+| Exact duplicates | 9 | 31 |
+| Document with most chunks | Department of Agriculture, Cooperation a (23%) | Pradhan Mantri Fasal Bima Yojana (20%) |
+| of kind `list` | 0 | 6 |
+| of kind `table` | 0 | 507 |
+| of kind `text` | 2,412 | 2,648 |
+
+Chunk limit: 400 tokens. Histogram (tokens: chunks):
+
+```
+fixed
+       0-49                                0
+      50-99                                4
+    100-199                                7
+    200-299                                11
+    300-399 ############################## 2382
+    400-599                                8
+    600-999                                0
+      1000+                                0
+structure
+       0-49 #############                  381
+      50-99 ###########                    324
+    100-199 ###################            583
+    200-299 ##################             544
+    300-399 ############################## 910
+    400-599 #########                      259
+    600-999 #####                          138
+      1000+ #                              22
+```
+<!-- chunks:end -->
+
+### D11 · My decision
+
+Spot checks (5 per strategy, seed 11). For each: could it answer a question on its own?
+
+| # | Strategy | Document, page | Tokens | Makes sense alone? | Problem (cut table, mid-sentence, no section…) |
+|---|---|---|---|---|---|
+| 1 | structure | | | | |
+| 2 | structure | | | | |
+| 3 | structure | | | | |
+| 4 | structure | | | | |
+| 5 | structure | | | | |
+| 6 | fixed | | | | |
+| 7 | fixed | | | | |
+| 8 | fixed | | | | |
+| 9 | fixed | | | | |
+| 10 | fixed | | | | |
+
+- The chunk that holds the answer to my question 1 ("What is the farmer's premium share for kharif and rabi crops under PMFBY?"): structure chunk ___ (page ___), fixed chunk ___ . Which one would I rather show the model?
+- I chose the ______ strategy because ___ (one number from the table, one finding from the spot checks).
+- Chunk size: ___ tokens, because ___
+
+### One thing that went wrong today, and how I fixed it

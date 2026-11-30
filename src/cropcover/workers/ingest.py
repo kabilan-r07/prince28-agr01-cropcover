@@ -1,4 +1,4 @@
-"""One job = one document: get the file, parse it, extract its record, store everything.
+"""One job = one document: get the file, parse it, extract its record, cut it into chunks.
 
 A job can run twice (the worker died, or a retry). That is safe, because every step first
 checks what is already in the database: a document is identified by its content hash.
@@ -8,6 +8,7 @@ import asyncio
 import hashlib
 import logging
 import re
+import tempfile
 import time
 from pathlib import Path
 
@@ -16,7 +17,9 @@ from arq import Retry
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from cropcover.db.chunks import ChunkRepository
 from cropcover.db.models import Document, IngestItem
+from cropcover.ingest.chunk import chunk_pages
 from cropcover.ingest.fetch import RETRYABLE, HostGate, Robots, Source, fetch_one
 from cropcover.ingest.parse import ParseError, parse_file
 from cropcover.ingest.store import document_id, save_document, save_failure
@@ -78,22 +81,20 @@ class Pace:
 
 
 async def get_file(
-    record: dict, folder: Path | None, client: httpx.AsyncClient, sleep=asyncio.sleep
+    record: dict, folder: Path, client: httpx.AsyncClient, sleep=asyncio.sleep
 ) -> Path:
-    """Use the local source file, or persist a missing copy under data/raw."""
+    """The file from disk if it is there; otherwise download it into `folder`."""
     path = Path(record["path"])
     if path.is_file():
         return path
     if record.get("via") == "manual":
         raise Permanent("downloaded by hand: this file exists only on the laptop that has it")
     source = Source(raw_url(record), record["source"], record.get("licence") or "unknown")
-    root = folder or Path.cwd()
-    raw_dir = folder / "raw" if folder else root / "data" / "raw"
     result = await fetch_one(
         client,
         source,
-        root=root,
-        raw_dir=raw_dir,
+        root=folder,
+        raw_dir=folder / "raw",
         robots=Robots(client),
         gate=HostGate(0.5, sleep),
         slots=asyncio.Semaphore(1),
@@ -101,9 +102,7 @@ async def get_file(
         sleep=sleep,
     )
     if result["status"] == "downloaded":
-        if folder is None:
-            record["path"] = result["path"]
-        return root / result["path"]
+        return folder / result["path"]
     problem = f"download {result['status']}: {result.get('error', '')}"
     if result["status"] == "blocked" or result.get("http_status") not in {None, *RETRYABLE}:
         raise Permanent(problem)  # robots.txt, 403, 404: asking again changes nothing
@@ -113,23 +112,25 @@ async def get_file(
 async def process(ctx: dict, session: AsyncSession, item: IngestItem) -> tuple[str, int]:
     """Do the work for one item. Returns (status, pages). Raises to ask for a retry."""
     record = dict(item.record)
-    path = await get_file(record, None, ctx["http"])
-    record["sha256"] = await asyncio.to_thread(sha256_of, path)  # what we really have
-    doc_id = document_id(record["sha256"])
-    document = await session.scalar(select(Document).where(Document.external_id == doc_id))
-    status = "skipped"  # until this run adds something new
-    if document is None:
-        try:
-            parsed = await asyncio.to_thread(parse_file, path)
-        except ParseError as error:
-            await save_failure(session, record, error)
-            raise Permanent(f"parse: {error.reason}") from error
-        await save_document(session, record, parsed)
+    with tempfile.TemporaryDirectory() as folder:
+        path = await get_file(record, Path(folder), ctx["http"])
+        record["sha256"] = await asyncio.to_thread(sha256_of, path)  # what we really have
+        doc_id = document_id(record["sha256"])
         document = await session.scalar(select(Document).where(Document.external_id == doc_id))
-        status = "done"
+        status = "skipped"  # until this run adds something new
+        if document is None:
+            try:
+                parsed = await asyncio.to_thread(parse_file, path)
+            except ParseError as error:
+                await save_failure(session, record, error)
+                raise Permanent(f"parse: {error.reason}") from error
+            await save_document(session, record, parsed)
+            document = await session.scalar(select(Document).where(Document.external_id == doc_id))
+            status = "done"
     pages = int(document.metadata_.get("pages", 0))
     task = ctx.get("extract")  # None when there is no extract prompt or no model key
     note = document.metadata_.get("extract") or {}
+    chunks, problem = ChunkRepository(session), ""
     if task and (note.get("prompt") != task["version"] or "error" in note):
         await ctx["pace"].wait()
         text = await document_text(session, document, task["chars"])
@@ -137,9 +138,23 @@ async def process(ctx: dict, session: AsyncSession, item: IngestItem) -> tuple[s
             ctx["gateway"], task["schema"], task["prompt"], task["version"], document.title, text
         )
         await save(session, document, result, task["version"])
-        if result.record is None:
-            raise Permanent(f"extract: {result.errors[-1][:200]}")
+        if result.record is None:  # no record, but the text is still worth searching: go on
+            problem = f"extract: {result.errors[-1][:200]}"
+        else:
+            await chunks.refresh_metadata(document)  # chunks carry a copy of the record
         status = "done"
+    settings = ctx["settings"]
+    if not await chunks.exists(document.id, settings.chunk_strategy):
+        pieces = chunk_pages(
+            await chunks.pages(document.id),
+            settings.chunk_strategy,
+            settings.chunk_tokens,
+            settings.chunk_overlap,
+        )
+        await chunks.replace(document, settings.chunk_strategy, pieces)
+        status = "done"
+    if problem:
+        raise Permanent(problem)
     return status, pages
 
 
