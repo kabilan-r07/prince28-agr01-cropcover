@@ -449,18 +449,20 @@ structure
 
 Spot checks (5 per strategy, seed 11). For each: could it answer a question on its own?
 
+
 | # | Strategy | Document, page | Tokens | Makes sense alone? | Problem (cut table, mid-sentence, no section…) |
-|---|---|---|---|---|---|
-| 1 | structure | | | | |
-| 2 | structure | | | | |
-| 3 | structure | | | | |
-| 4 | structure | | | | |
-| 5 | structure | | | | |
-| 6 | fixed | | | | |
-| 7 | fixed | | | | |
-| 8 | fixed | | | | |
-| 9 | fixed | | | | |
-| 10 | fixed | | | | |
+|---|---|---|---:|---|---|
+| 1 | structure | PMFBY Operational Guidelines, p.71 | 389 | Yes | Clear numbered clauses; broad section context |
+| 2 | structure | PMFBY Operational Guidelines, p.72 | 283 | Yes | Clear heading and numbered responsibilities |
+| 3 | structure | TN PMFBY Kharif 2024 Annexure A, p.3 | 764 | Yes | Table headers and data rows preserved |
+| 4 | structure | TN PMFBY Horticulture Annexure C, p.159 | 298 | Mostly | No clear heading; list context is limited |
+| 5 | structure | NCIP Operational Guidelines, p.70 | 330 | Mostly | Starts mid-section |
+| 6 | fixed | NCIP Operational Guidelines, p.50 | 399 | No | Starts mid-sentence |
+| 7 | fixed | NCIP Operational Guidelines, p.52 | 399 | Mostly | Starts mid-sentence |
+| 8 | fixed | PMFBY YES-TECH Manual, p.3 | 398 | No | Acknowledgements; not useful for farmer questions |
+| 9 | fixed | WINDS Manual, p.51 | 381 | No | Table header is split |
+| 10 | fixed | Agricultural study, p.58 | 311 | Mostly | Starts mid-sentence; table context follows |
+
 
 - The chunk that holds the answer to my question 1 ("What is the farmer's premium share for kharif and rabi crops under PMFBY?"): structure chunk **11894 (page 47)**, fixed chunk **not confirmed**. Which one would I rather show the model? **Structure chunk 11894.**
 - I chose the **structure** strategy because it produced **3,161 chunks**, and spot checks showed that structure chunking generally keeps table headers with their data rows, while fixed chunking sometimes splits tables.
