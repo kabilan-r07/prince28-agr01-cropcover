@@ -405,21 +405,21 @@ One document returned a response without a JSON object. The extraction script re
 | | fixed | structure |
 |---|---|---|
 | Documents | 32 | 32 |
-| Chunks | 2,412 | 3,161 |
-| Parents (bigger context) | 0 | 658 |
-| Tokens in all chunks | 949,249 | 839,034 |
+| Chunks | 2,412 | 4,380 |
+| Parents (bigger context) | 0 | 967 |
+| Tokens in all chunks | 949,249 | 893,681 |
 | Smallest | 65 | 1 |
-| 10% are below | 392 | 38 |
-| Median | 398 | 255 |
-| 90% are below | 399 | 412 |
+| 10% are below | 392 | 50 |
+| Median | 398 | 192 |
+| 90% are below | 399 | 314 |
 | Largest | 400 | 5,297 |
-| Tiny (under 20 tokens) | 0 | 191 |
-| Over the limit | 0 | 407 |
-| Exact duplicates | 9 | 31 |
-| Document with most chunks | Department of Agriculture, Cooperation a (23%) | Pradhan Mantri Fasal Bima Yojana (20%) |
-| of kind `list` | 0 | 6 |
-| of kind `table` | 0 | 507 |
-| of kind `text` | 2,412 | 2,648 |
+| Tiny (under 20 tokens) | 0 | 201 |
+| Over the limit | 0 | 363 |
+| Exact duplicates | 9 | 56 |
+| Document with most chunks | Department of Agriculture, Cooperation a (23%) | Pradhan Mantri Fasal Bima Yojana (23%) |
+| of kind `list` | 0 | 16 |
+| of kind `table` | 0 | 864 |
+| of kind `text` | 2,412 | 3,500 |
 
 Chunk limit: 400 tokens. Histogram (tokens: chunks):
 
@@ -434,14 +434,14 @@ fixed
     600-999                                0
       1000+                                0
 structure
-       0-49 #############                  381
-      50-99 ###########                    324
-    100-199 ###################            583
-    200-299 ##################             544
-    300-399 ############################## 910
-    400-599 #########                      259
-    600-999 #####                          138
-      1000+ #                              22
+       0-49 ########                       435
+      50-99 ##########                     542
+    100-199 #########################      1342
+    200-299 ############################## 1608
+    300-399 ##                             86
+    400-599 ####                           237
+    600-999 ##                             116
+      1000+                                14
 ```
 <!-- chunks:end -->
 
@@ -449,21 +449,47 @@ structure
 
 Spot checks (5 per strategy, seed 11). For each: could it answer a question on its own?
 
-| # | Strategy | Document, page | Tokens | Makes sense alone? | Problem (cut table, mid-sentence, no section…) |
-|---|---|---|---|---|---|
-| 1 | structure | | | | |
-| 2 | structure | | | | |
-| 3 | structure | | | | |
-| 4 | structure | | | | |
-| 5 | structure | | | | |
-| 6 | fixed | | | | |
-| 7 | fixed | | | | |
-| 8 | fixed | | | | |
-| 9 | fixed | | | | |
-| 10 | fixed | | | | |
 
-- The chunk that holds the answer to my question 1 ("What is the farmer's premium share for kharif and rabi crops under PMFBY?"): structure chunk ___ (page ___), fixed chunk ___ . Which one would I rather show the model?
-- I chose the ______ strategy because ___ (one number from the table, one finding from the spot checks).
-- Chunk size: ___ tokens, because ___
+| # | Strategy | Document, page | Tokens | Makes sense alone? | Problem (cut table, mid-sentence, no section…) |
+|---|---|---|---:|---|---|
+| 1 | structure | PMFBY Operational Guidelines, p.71 | 389 | Yes | Clear numbered clauses; broad section context |
+| 2 | structure | PMFBY Operational Guidelines, p.72 | 283 | Yes | Clear heading and numbered responsibilities |
+| 3 | structure | TN PMFBY Kharif 2024 Annexure A, p.3 | 764 | Yes | Table headers and data rows preserved |
+| 4 | structure | TN PMFBY Horticulture Annexure C, p.159 | 298 | Mostly | No clear heading; list context is limited |
+| 5 | structure | NCIP Operational Guidelines, p.70 | 330 | Mostly | Starts mid-section |
+| 6 | fixed | NCIP Operational Guidelines, p.50 | 399 | No | Starts mid-sentence |
+| 7 | fixed | NCIP Operational Guidelines, p.52 | 399 | Mostly | Starts mid-sentence |
+| 8 | fixed | PMFBY YES-TECH Manual, p.3 | 398 | No | Acknowledgements; not useful for farmer questions |
+| 9 | fixed | WINDS Manual, p.51 | 381 | No | Table header is split |
+| 10 | fixed | Agricultural study, p.58 | 311 | Mostly | Starts mid-sentence; table context follows |
+
+
+- The chunk that holds the answer to my question 1 ("What is the farmer's premium share for kharif and rabi crops under PMFBY?"): structure chunk **11894 (page 47)**, fixed chunk **not confirmed**. Which one would I rather show the model? **Structure chunk 11894.**
+- I chose the **structure** strategy because it produced **3,161 chunks**, and spot checks showed that structure chunking generally keeps table headers with their data rows, while fixed chunking sometimes splits tables.
+- Chunk size: **400 tokens**, because it preserves enough context while keeping the chunk count manageable; the 250-token trial increased the structure chunk count to **4,380**.
 
 ### One thing that went wrong today, and how I fixed it
+The live ingestion test failed because the source website blocked the PDF download through its `robots.txt` policy. I identified that it was a source restriction, not an application error, and decided not to bypass the restriction.
+
+
+### Corpus decision
+
+Keep the Pradhan Mantri Fasal Bima Yojana document.
+Although it generates the most structure chunks, it contains core
+scheme information needed to answer farmer questions about coverage,
+claims, and premiums.
+
+### Table chunking check
+
+Structure chunking generally keeps table headers with their data rows.
+Fixed chunking can split tables across chunks, leaving data rows without
+their header. This makes table-based answers harder to interpret.
+Structure chunking is preferred for this corpus.
+
+### Semantic chunking decision
+
+Semantic chunking was not implemented in D11 because it requires
+embedding text segments to identify semantic boundaries. That adds
+embedding cost and complexity before the embedding pipeline is ready.
+D12 introduces embeddings, so semantic chunking can be evaluated
+then using the available embedding infrastructure.
